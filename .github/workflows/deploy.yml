@@ -50,3 +50,4 @@ jobs:
             --set-env-vars="VERSION=$VERSION" \
             --memory="$MEMORY" \
             --quiet
+            
