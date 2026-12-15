@@ -6,8 +6,15 @@ on:
       - main
 
 env:
-  PROJECT_ID: [placeholder]
-  IMAGE_NAME: [placeholder]
+  PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  IMAGE_NAME: ${{ vars.GCP_IMAGE_NAME }}
+
+  SERVICE_NAME: ${{ vars.GCP_SERVICE_NAME }}
+  REGION: ${{ vars.GCP_REGION }}
+  PORT: ${{ vars.GCP_PORT }}
+  VERSION: ${{ vars.GCP_VERSION }}
+  MEMORY: ${{ vars.GCP_MEMORY }}
+  REPOSITORY: ${{ vars.GCP_REPOSITORY }}
 
 jobs:
   deploy:
@@ -22,25 +29,24 @@ jobs:
     - uses: "google-github-actions/setup-gcloud@v3"
 
     - name: Configure Docker
-      run: gcloud auth configure-docker gcr.io
+      run: gcloud auth configure-docker "${REGION}-docker.pkg.dev" --quiet
 
     - name: Build and push Docker image
       run: |
-        docker build -t [placeholder] .
-        docker build -t [placeholder] .
-        docker push [placeholder]
-        docker push [placeholder]
+        docker build -t "${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}:${GITHUB_SHA}" .
+        docker build -t "${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}:latest" .
+        docker push "${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}:${GITHUB_SHA}"
+        docker push "${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}:latest"
 
     - name: Deploy to Cloud Run
-      env:
-        SERVICE_NAME: python-appcloudrun
-        REGION: us-central1
       run: |
-        gcloud run deploy [placeholder] \
-            --image=[placeholder] \
-            --region=[placeholder] \
-            --platform=[placeholder] \
+        gcloud run deploy "$SERVICE_NAME" \
+            --project="$PROJECT_ID" \
+            --image="${REGION}-docker.pkg.dev/${PROJECT_ID}/${REPOSITORY}/${IMAGE_NAME}:${GITHUB_SHA}" \
+            --region="$REGION" \
+            --platform=managed \
             --allow-unauthenticated \
-            --port=[placeholder] \
-            --set-env-vars [placeholder] \
-            --memory 256Mi
+            --port="$PORT" \
+            --set-env-vars="VERSION=$VERSION" \
+            --memory="$MEMORY" \
+            --quiet
